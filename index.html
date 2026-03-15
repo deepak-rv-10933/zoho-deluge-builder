@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zoho Deluge Builder · GitHub Copilot</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --blue:     #0063D3;
+      --blue-dk:  #0051b0;
+      --blue-lt:  #e8f1fd;
+      --text:     #1a1a2e;
+      --muted:    #6b7280;
+      --border:   #e5e7eb;
+      --bg:       #f4f6fa;
+      --card:     #ffffff;
+      --green:    #16a34a;
+      --red-bg:   #fef2f2;
+      --red-txt:  #dc2626;
+      --code-bg:  #1e1e2e;
+      --code-txt: #cdd6f4;
+      --r:        12px;
+      --shadow:   0 2px 14px rgba(0,0,0,.08);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg); color: var(--text);
+      min-height: 100vh; font-size: 15px; line-height: 1.6;
+    }
+
+    /* ── Header ── */
+    header { background: var(--card); border-bottom: 1px solid var(--border); padding: 16px 24px; }
+    .header-inner {
+      max-width: 880px; margin: 0 auto;
+      display: flex; align-items: center; gap: 20px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; color: var(--blue); }
+    .tagline { color: var(--muted); font-size: 13px; }
+    .gh-badge {
+      margin-left: auto; display: flex; align-items: center; gap: 6px;
+      background: #24292f; color: #fff; border-radius: 6px;
+      padding: 5px 12px; font-size: 12px; font-weight: 600;
+      text-decoration: none; white-space: nowrap;
+    }
+    .gh-badge:hover { background: #333; }
+
+    /* ── Modal ── */
+    #tokenOverlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,.55);
+      display: flex; align-items: center; justify-content: center; z-index: 100; padding: 20px;
+    }
+    #tokenOverlay.hidden { display: none; }
+    .modal {
+      background: var(--card); border-radius: var(--r); padding: 32px;
+      max-width: 500px; width: 100%; box-shadow: 0 8px 40px rgba(0,0,0,.22);
+    }
+    .modal h2 { font-size: 17px; margin-bottom: 10px; }
+    .modal p { font-size: 13.5px; color: var(--muted); margin-bottom: 18px; line-height: 1.7; }
+    .modal a { color: var(--blue); }
+    .modal-steps {
+      background: var(--blue-lt); border-radius: 8px; padding: 14px 16px;
+      margin-bottom: 18px; font-size: 13px; line-height: 2;
+    }
+    .modal-steps ol { padding-left: 18px; }
+    .modal input {
+      width: 100%; padding: 10px 14px; border: 1.5px solid var(--border);
+      border-radius: 8px; font-size: 14px; outline: none;
+      font-family: 'Menlo', 'Fira Code', monospace; margin-bottom: 14px;
+    }
+    .modal input:focus { border-color: var(--blue); }
+    .modal-note { font-size: 12px; color: var(--muted); margin-top: 10px; }
+
+    /* ── Main ── */
+    main { max-width: 880px; margin: 28px auto; padding: 0 20px 60px; display: flex; flex-direction: column; gap: 20px; }
+
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--r); padding: 24px 28px; box-shadow: var(--shadow); }
+
+    /* ── Token bar ── */
+    .token-bar { display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: var(--muted); }
+    .token-indicator { display: flex; align-items: center; gap: 8px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #d1d5db; transition: background .3s; }
+    .dot.active { background: var(--green); }
+    .btn-link { background: none; border: none; color: var(--blue); font-size: 13px; cursor: pointer; padding: 0; text-decoration: underline; }
+
+    /* ── Form ── */
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+    .fg { display: flex; flex-direction: column; gap: 6px; }
+    label { font-weight: 600; font-size: 13px; }
+    select, textarea {
+      width: 100%; padding: 9px 13px; border: 1.5px solid var(--border);
+      border-radius: 8px; font-family: inherit; font-size: 14px;
+      color: var(--text); background: #fafafa; outline: none;
+      transition: border-color .15s; resize: vertical;
+    }
+    select:focus, textarea:focus { border-color: var(--blue); background: #fff; }
+    textarea { min-height: 110px; }
+
+    /* ── Chips ── */
+    .chips { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 14px 0 20px; }
+    .chips-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+    .chip {
+      background: var(--blue-lt); color: var(--blue); border: none; border-radius: 20px;
+      padding: 5px 14px; font-size: 12.5px; font-weight: 500; cursor: pointer;
+      transition: background .15s, transform .1s;
+    }
+    .chip:hover { background: #cfe1f8; transform: translateY(-1px); }
+
+    /* ── Buttons ── */
+    .btn-primary {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--blue); color: #fff; border: none; border-radius: 8px;
+      padding: 10px 22px; font-size: 15px; font-weight: 600;
+      cursor: pointer; transition: background .15s, transform .1s;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--blue-dk); transform: translateY(-1px); }
+    .btn-primary:disabled { opacity: .6; cursor: not-allowed; }
+    .btn-outline {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: transparent; border: 1.5px solid var(--border); border-radius: 7px;
+      padding: 6px 14px; font-size: 13px; font-weight: 600; color: var(--text);
+      cursor: pointer; transition: border-color .15s, color .15s;
+    }
+    .btn-outline:hover { border-color: var(--blue); color: var(--blue); }
+    .btn-outline.ok { border-color: var(--green); color: var(--green); }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner { display: inline-block; animation: spin .7s linear infinite; }
+
+    /* ── Error ── */
+    .error-box {
+      background: var(--red-bg); color: var(--red-txt);
+      border: 1px solid #fca5a5; border-radius: var(--r); padding: 14px 18px; font-size: 14px;
+    }
+
+    /* ── Result ── */
+    .result-card { animation: fadeUp .3s ease; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; } }
+    .result-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .result-header h2 { font-size: 15px; font-weight: 700; }
+
+    pre { background: var(--code-bg); border-radius: 10px; padding: 20px 22px; overflow-x: auto; }
+    code {
+      font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', Menlo, monospace;
+      font-size: 13px; line-height: 1.75; color: var(--code-txt); white-space: pre;
+    }
+
+    /* Streaming cursor */
+    .cursor { display: inline-block; width: 2px; height: 14px; background: var(--code-txt); animation: blink .7s steps(1) infinite; vertical-align: middle; margin-left: 2px; }
+    @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0; } }
+
+    .deploy { margin-top: 20px; padding: 16px 18px; background: #f8faff; border: 1px solid #dbeafe; border-radius: 10px; }
+    .deploy h3 { display: flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 700; color: var(--blue); margin-bottom: 10px; }
+    #deployText { font-size: 13.5px; white-space: pre-line; line-height: 1.9; color: var(--text); }
+
+    @media (max-width: 600px) {
+      .form-row { grid-template-columns: 1fr; }
+      .card { padding: 18px 16px; }
+      .header-inner { flex-direction: column; align-items: flex-start; gap: 6px; }
+      .gh-badge { margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Token Modal ── -->
+<div id="tokenOverlay">
+  <div class="modal">
+    <h2>
+      <svg style="vertical-align:-4px;margin-right:6px" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0063D3" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      Connect GitHub Copilot
+    </h2>
+    <p>
+      This app uses the <strong>GitHub Models API</strong> — free with your GitHub Copilot subscription.
+      No OpenAI key, no backend, no server. Your token is stored only in your browser's
+      <code style="font-size:12px;background:#f3f4f6;padding:1px 5px;border-radius:4px">localStorage</code> and sent
+      directly to GitHub's API. Nothing else.
+    </p>
+    <div class="modal-steps">
+      <strong>Get a token in 30 seconds:</strong>
+      <ol>
+        <li>Go to <a href="https://github.com/settings/tokens/new?description=Zoho+Deluge+Builder" target="_blank" rel="noopener">github.com/settings/tokens/new</a></li>
+        <li>Set <strong>Expiration</strong> to "No expiration"</li>
+        <li>Leave all scopes unchecked (not needed for GitHub Models)</li>
+        <li>Click <strong>Generate token</strong> → copy it below</li>
+      </ol>
+    </div>
+    <input type="password" id="tokenInput" placeholder="ghp_xxxxxxxxxxxxxxxxxxxxxxxx" autocomplete="off" spellcheck="false" />
+    <button class="btn-primary" id="saveTokenBtn" style="width:100%;justify-content:center;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+      Save &amp; Continue
+    </button>
+    <p class="modal-note">You can update your token anytime via "Change token" in the header bar.</p>
+  </div>
+</div>
+
+<!-- ── Header ── -->
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
+        <rect width="26" height="26" rx="6" fill="#0063D3"/>
+        <path d="M6 9h14M6 13h10M6 17h12" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      Zoho Deluge Builder
+    </div>
+    <span class="tagline">Generate Deluge custom functions · powered by GitHub Copilot</span>
+    <a class="gh-badge" href="https://github.com/copilot" target="_blank" rel="noopener">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="#fff">
+        <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/>
+      </svg>
+      Powered by GitHub Models
+    </a>
+  </div>
+</header>
+
+<!-- ── Main ── -->
+<main>
+
+  <!-- Token status bar -->
+  <div class="card" style="padding:12px 20px;">
+    <div class="token-bar">
+      <span class="token-indicator">
+        <span class="dot" id="tokenDot"></span>
+        <span id="tokenStatus">No token — click to connect</span>
+      </span>
+      <button class="btn-link" id="changeTokenBtn">Change token</button>
+    </div>
+  </div>
+
+  <!-- Form -->
+  <section class="card">
+    <form id="form" novalidate>
+      <div class="form-row">
+        <div class="fg">
+          <label for="service">Zoho Service</label>
+          <select id="service">
+            <option>Zoho Desk</option>
+            <option>Zoho CRM</option>
+            <option>Both (Desk + CRM)</option>
+          </select>
+        </div>
+        <div class="fg">
+          <label for="trigger">Trigger Type</label>
+          <select id="trigger">
+            <option>Workflow Rule</option>
+            <option>Custom Button</option>
+            <option>Scheduled Function</option>
+            <option>Webhook</option>
+            <option>Standalone</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="fg" style="margin-bottom:0">
+        <label for="desc">What should the function do?</label>
+        <textarea id="desc" rows="5"
+          placeholder="e.g. When a Desk ticket priority is set to High, create a CRM Lead from the contact's email and name, and set Lead Source to 'Zoho Desk'."></textarea>
+      </div>
+
+      <!-- Example chips -->
+      <div class="chips">
+        <span class="chips-label">Examples:</span>
+        <button type="button" class="chip"
+          data-s="Zoho Desk" data-t="Workflow Rule"
+          data-d="When a ticket is closed, post a public thank-you comment to the customer and add an internal tag 'auto-resolved'.">
+          Auto-comment on close
+        </button>
+        <button type="button" class="chip"
+          data-s="Zoho CRM" data-t="Workflow Rule"
+          data-d="When a Deal stage changes to 'Closed Won', update the associated Contact's description field with the deal name and closed amount.">
+          Deal → Contact sync
+        </button>
+        <button type="button" class="chip"
+          data-s="Both (Desk + CRM)" data-t="Workflow Rule"
+          data-d="When a Desk ticket is resolved, search Zoho CRM for a Lead with the same email. If found, update their status to 'Contacted'. If not found, create a new CRM Lead.">
+          Desk → CRM Lead sync
+        </button>
+        <button type="button" class="chip"
+          data-s="Zoho Desk" data-t="Scheduled Function"
+          data-d="Every morning at 9 AM, fetch all open Desk tickets older than 7 days with no agent reply, and add an internal comment flagging each ticket for urgent follow-up.">
+          Flag stale tickets
+        </button>
+        <button type="button" class="chip"
+          data-s="Zoho CRM" data-t="Custom Button"
+          data-d="On a CRM Lead record, when the 'Send Welcome Email' button is clicked, update the Lead status to 'Contacted' and add a note with the current timestamp.">
+          Send welcome + log note
+        </button>
+      </div>
+
+      <button type="submit" id="submitBtn" class="btn-primary">
+        <span id="submitIcon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+          </svg>
+        </span>
+        <span id="submitLabel">Generate Function</span>
+      </button>
+    </form>
+  </section>
+
+  <!-- Error -->
+  <div id="errorBox" class="error-box" hidden></div>
+
+  <!-- Result -->
+  <section id="resultSection" class="card result-card" hidden>
+    <div class="result-header">
+      <h2>Generated Deluge Function</h2>
+      <button id="copyBtn" class="btn-outline">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+        </svg>
+        Copy Code
+      </button>
+    </div>
+    <pre><code id="codeOut"></code><span id="streamCursor" class="cursor" hidden></span></pre>
+    <div id="deployBox" class="deploy" hidden>
+      <h3>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/>
+          <line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        Deployment Instructions
+      </h3>
+      <div id="deployText"></div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ─── Config ─────────────────────────────────── */
+  const GH_URL    = 'https://models.inference.ai.azure.com/chat/completions';
+  const MODEL     = 'gpt-4o';
+  const TOKEN_KEY = 'gh_deluge_token_v1';
+
+  /* ─── System prompt ──────────────────────────── */
+  const SYSTEM = `You are an expert Zoho Deluge developer. Generate complete, correct,
+production-ready Deluge custom functions for Zoho Desk and Zoho CRM.
+
+RULES:
+- Use invokeurl with a named OAuth connection. NEVER hardcode credentials or tokens.
+- Always check response.get("errorCode") after every invokeurl call.
+- Wrap the main logic in try/catch and return a status map on both success and error.
+- Use info statements for debug logging. Add // REMOVE BEFORE PRODUCTION comment next to each info.
+- Prefer map() over string concatenation for building JSON request bodies.
+- Date/time: zoho.currenttime.toString("yyyy-MM-dd'T'HH:mm:ssZ") for ISO 8601 format.
+- Pagination: loop with from/limit params (Desk) or page/per_page (CRM) when fetching lists.
+- Function names must be descriptive camelCase. Input parameters must be typed.
+
+ZOHO DESK PATTERNS:
+Fetch ticket:
+  resp = invokeurl [ url:"https://desk.zoho.com/api/v1/tickets/"+ticketId type:GET connection:"zoho_desk_connection" ];
+  if(resp.get("errorCode") != null){ return {"status":"error","msg":resp.get("message")}; }
+
+Add comment:
+  body = map(); body.put("content","your text"); body.put("isPublic",false);
+  invokeurl [ url:"https://desk.zoho.com/api/v1/tickets/"+ticketId+"/comments" type:POST parameters:body.toString() headers:{"Content-Type":"application/json"} connection:"zoho_desk_connection" ];
+
+Update ticket:
+  body = map(); body.put("status","Closed");
+  invokeurl [ url:"https://desk.zoho.com/api/v1/tickets/"+ticketId type:PATCH parameters:body.toString() headers:{"Content-Type":"application/json"} connection:"zoho_desk_connection" ];
+
+List tickets with pagination:
+  from = 1; limit = 50; allTickets = list();
+  while(true) {
+    resp = invokeurl [ url:"https://desk.zoho.com/api/v1/tickets?from="+from+"&limit="+limit type:GET connection:"zoho_desk_connection" ];
+    data = resp.get("data"); if(data.size() == 0){ break; } allTickets.addAll(data); from = from + limit;
+  }
+
+ZOHO CRM PATTERNS:
+Search records:
+  resp = invokeurl [ url:"https://www.zohoapis.com/crm/v7/Leads/search?criteria=(Email:equals:"+email+")" type:GET connection:"zoho_crm_connection" ];
+
+Create record:
+  rec = map(); rec.put("Last_Name",lastName); rec.put("Email",email); rec.put("Lead_Source","Zoho Desk");
+  body = map(); body.put("data",list(rec));
+  resp = invokeurl [ url:"https://www.zohoapis.com/crm/v7/Leads" type:POST parameters:body.toString() headers:{"Content-Type":"application/json"} connection:"zoho_crm_connection" ];
+
+Update record:
+  rec = map(); rec.put("Stage","Needs Analysis"); body = map(); body.put("data",list(rec));
+  invokeurl [ url:"https://www.zohoapis.com/crm/v7/Deals/"+dealId type:PUT parameters:body.toString() headers:{"Content-Type":"application/json"} connection:"zoho_crm_connection" ];
+
+OUTPUT FORMAT — respond with EXACTLY these two sections and nothing else before the first ###:
+
+### Deluge Code
+\`\`\`deluge
+// === FUNCTION: <functionName> ===
+// Trigger   : <e.g. Workflow Rule — fires on ticket status update>
+// Connection: <connection name>
+// Scope     : <required OAuth scope, e.g. Desk.tickets.UPDATE>
+<complete Deluge code here>
+\`\`\`
+
+### Deployment
+<Plain-text numbered steps:
+1. Where to create the function (e.g. Zoho Desk > Setup > Developer Space > Functions)
+2. Exact connection name to create and which OAuth scope to grant
+3. How to attach the trigger (workflow rule criteria, button placement, schedule, etc.)
+4. Any important notes or prerequisites>`;
+
+  /* ─── Elements ───────────────────────────────── */
+  const $ = id => document.getElementById(id);
+  const tokenOverlay   = $('tokenOverlay');
+  const tokenInput     = $('tokenInput');
+  const saveTokenBtn   = $('saveTokenBtn');
+  const changeTokenBtn = $('changeTokenBtn');
+  const tokenDot       = $('tokenDot');
+  const tokenStatus    = $('tokenStatus');
+  const form           = $('form');
+  const submitBtn      = $('submitBtn');
+  const submitLabel    = $('submitLabel');
+  const submitIcon     = $('submitIcon');
+  const errorBox       = $('errorBox');
+  const resultSection  = $('resultSection');
+  const codeOut        = $('codeOut');
+  const streamCursor   = $('streamCursor');
+  const copyBtn        = $('copyBtn');
+  const deployBox      = $('deployBox');
+  const deployText     = $('deployText');
+
+  /* ─── Token ──────────────────────────────────── */
+  const getToken = () => localStorage.getItem(TOKEN_KEY) || '';
+
+  function refreshTokenUI() {
+    const t = getToken();
+    if (t) {
+      tokenDot.classList.add('active');
+      tokenStatus.textContent = 'Connected · ' + t.slice(0, 8) + '…';
+      tokenOverlay.classList.add('hidden');
+    } else {
+      tokenDot.classList.remove('active');
+      tokenStatus.textContent = 'No token — click to connect';
+      tokenOverlay.classList.remove('hidden');
+    }
+  }
+
+  saveTokenBtn.addEventListener('click', () => {
+    const v = tokenInput.value.trim();
+    if (!v) { tokenInput.style.borderColor = '#dc2626'; return; }
+    localStorage.setItem(TOKEN_KEY, v);
+    tokenInput.value = '';
+    tokenInput.style.borderColor = '';
+    refreshTokenUI();
+  });
+
+  tokenInput.addEventListener('keydown', e => { if (e.key === 'Enter') saveTokenBtn.click(); });
+  changeTokenBtn.addEventListener('click', () => { tokenOverlay.classList.remove('hidden'); setTimeout(() => tokenInput.focus(), 50); });
+
+  /* ─── Chips ──────────────────────────────────── */
+  document.querySelectorAll('.chip').forEach(c => {
+    c.addEventListener('click', () => {
+      $('service').value = c.dataset.s;
+      $('trigger').value = c.dataset.t;
+      $('desc').value    = c.dataset.d;
+      $('desc').focus();
+    });
+  });
+
+  /* ─── Submit ─────────────────────────────────── */
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+
+    const token = getToken();
+    if (!token) { tokenOverlay.classList.remove('hidden'); return; }
+
+    const desc = $('desc').value.trim();
+    if (!desc) { showError('Please describe what the function should do.'); return; }
+
+    const service = $('service').value;
+    const trigger = $('trigger').value;
+
+    setLoading(true);
+    clearError();
+    resultSection.hidden = true;
+    deployBox.hidden = true;
+
+    try {
+      const res = await fetch(GH_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type':  'application/json',
+          'Authorization': 'Bearer ' + token,
+        },
+        body: JSON.stringify({
+          model:       MODEL,
+          temperature: 0.2,
+          stream:      true,
+          messages: [
+            { role: 'system', content: SYSTEM },
+            { role: 'user',   content: 'Service: ' + service + '\nTrigger: ' + trigger + '\nTask: ' + desc },
+          ],
+        }),
+      });
+
+      if (!res.ok) {
+        let msg = 'GitHub Models API error ' + res.status;
+        try { const j = await res.json(); msg = j.error?.message || msg; } catch {}
+
+        // Friendly messages for common errors
+        if (res.status === 401) msg = 'Invalid or expired token. Click "Change token" to update it.';
+        if (res.status === 429) msg = 'Rate limit reached. Wait a moment and try again.';
+        if (res.status === 403) msg = 'Access denied. Make sure your GitHub account has Copilot access.';
+        throw new Error(msg);
+      }
+
+      // ── Stream response ──
+      codeOut.textContent = '';
+      resultSection.hidden = false;
+      resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      streamCursor.hidden = false;
+
+      const reader  = res.body.getReader();
+      const decoder = new TextDecoder();
+      let   full    = '';
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        const lines = decoder.decode(value).split('\n');
+        for (const line of lines) {
+          if (!line.startsWith('data: ')) continue;
+          const data = line.slice(6).trim();
+          if (data === '[DONE]') break;
+          try {
+            const chunk = JSON.parse(data);
+            const delta = chunk.choices?.[0]?.delta?.content || '';
+            full += delta;
+            // Show everything up to the closing ``` of the code block as it streams
+            renderStreaming(full);
+          } catch {}
+        }
+      }
+      streamCursor.hidden = true;
+      renderFinal(full);
+
+    } catch (err) {
+      streamCursor.hidden = true;
+      showError(err.message || 'Something went wrong. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  });
+
+  /* ─── Render helpers ─────────────────────────── */
+  function renderStreaming(raw) {
+    // Extract just the code block content while streaming
+    const m = raw.match(/```(?:deluge)?\n([\s\S]*)/);
+    codeOut.textContent = m ? m[1] : raw;
+  }
+
+  function renderFinal(raw) {
+    const codeMatch   = raw.match(/```(?:deluge)?\n([\s\S]*?)```/);
+    const deployMatch = raw.match(/###\s*Deployment\s*\n([\s\S]+?)(?=###|$)/i);
+
+    codeOut.textContent = codeMatch ? codeMatch[1].trim() : raw;
+
+    if (deployMatch) {
+      deployText.textContent = deployMatch[1].trim();
+      deployBox.hidden = false;
+    }
+  }
+
+  /* ─── Copy ───────────────────────────────────── */
+  copyBtn.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(codeOut.textContent); }
+    catch { /* fallback silent fail */ }
+    copyBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> Copied!`;
+    copyBtn.classList.add('ok');
+    setTimeout(() => {
+      copyBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Copy Code`;
+      copyBtn.classList.remove('ok');
+    }, 2000);
+  });
+
+  /* ─── Utilities ──────────────────────────────── */
+  function setLoading(on) {
+    submitBtn.disabled = on;
+    submitLabel.textContent = on ? 'Generating…' : 'Generate Function';
+    submitIcon.innerHTML = on
+      ? '<span class="spinner">⚙</span>'
+      : `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>`;
+  }
+
+  function showError(msg) { errorBox.textContent = msg; errorBox.hidden = false; errorBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+  function clearError()   { errorBox.hidden = true; errorBox.textContent = ''; }
+
+  /* ─── Init ───────────────────────────────────── */
+  refreshTokenUI();
+})();
+</script>
+</body>
+</html>
