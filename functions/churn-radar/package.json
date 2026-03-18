@@ -1,0 +1,9 @@
+{
+  "name": "churn-radar",
+  "version": "1.0.0",
+  "description": "Zoho Catalyst function to identify churn risk from Desk ticket metadata and CRM subscription data",
+  "main": "index.js",
+  "dependencies": {
+    "zcatalyst-sdk-node": "^3.3.0"
+  }
+}
